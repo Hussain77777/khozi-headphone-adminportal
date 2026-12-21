@@ -27,6 +27,10 @@ export function formatDateTime(value?: string | null) {
   })
 }
 
+export function personName(firstName?: string | null, lastName?: string | null) {
+  return [firstName, lastName].filter(Boolean).join(' ').trim()
+}
+
 export function initials(name: string) {
   return name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()
 }

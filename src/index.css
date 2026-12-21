@@ -323,6 +323,8 @@ strong { font-weight: 600; }
 .card p .btn { margin-left: 8px; vertical-align: middle; }
 .form-card { max-width: 560px; padding: 24px; }
 .form-card > .muted { margin: 0 0 4px; }
+.name-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.name-fields .field { margin-top: 16px; }
 .form-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 20px; }
 .form-actions .btn { margin: 0; }
 .person-cell { display: flex; align-items: center; gap: 10px; }
@@ -543,4 +545,5 @@ tr.stale { color: #8b93a3; }
   .topbar-meta { display: none; }
   .toolbar input, .toolbar select { min-width: 0; width: 100%; }
   .row-actions { flex-wrap: wrap; }
+  .name-fields { grid-template-columns: 1fr; }
 }

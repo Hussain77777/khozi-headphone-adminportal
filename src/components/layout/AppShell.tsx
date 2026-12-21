@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { apiGet } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import { initials } from '../../utils/format'
+import { initials, personName } from '../../utils/format'
 import BrandMark from './BrandMark'
 import NavIcon, { type IconName } from './NavIcon'
 
@@ -95,9 +95,9 @@ function AppShell() {
         </nav>
         <div className="user-box">
           <div className="user-row">
-            <span className="avatar">{initials(user?.full_name || 'KH')}</span>
+            <span className="avatar">{initials(personName(user?.first_name, user?.last_name) || 'KH')}</span>
             <div>
-              <strong>{user?.full_name}</strong>
+              <strong>{personName(user?.first_name, user?.last_name)}</strong>
               <div className="muted">{user?.role_label}</div>
             </div>
           </div>

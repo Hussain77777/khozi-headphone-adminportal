@@ -4,12 +4,13 @@ import { apiGet, apiSend } from '../api/client'
 import { LoadingState, UnauthorizedState } from '../components/states/StatusScreens'
 import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/ui/Toast'
-import { initials, relativeTime } from '../utils/format'
+import { initials, personName, relativeTime } from '../utils/format'
 import type { LookupItem } from '../types'
 
 type Member = {
   id: number
-  full_name: string
+  first_name: string
+  last_name: string
   email: string
   role_name: string
   role_label: string
@@ -67,13 +68,15 @@ export function TeamPage() {
         <table>
           <thead><tr><th>Name</th><th>Role</th><th>Two-step sign-in</th><th>Last active</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
-            {rows.map((row) => (
+            {rows.map((row) => {
+              const name = personName(row.first_name, row.last_name)
+              return (
               <tr key={row.id}>
                 <td>
                   <div className="person-cell">
-                    <span className="avatar">{initials(row.full_name)}</span>
+                    <span className="avatar">{initials(name)}</span>
                     <div>
-                      <strong>{row.full_name}</strong>
+                      <strong>{name}</strong>
                       <div className="muted">{row.email}</div>
                     </div>
                   </div>
@@ -88,7 +91,7 @@ export function TeamPage() {
                       <select
                         className="role-select"
                         value={row.role_name}
-                        aria-label={`Change role for ${row.full_name}`}
+                        aria-label={`Change role for ${name}`}
                         onChange={(event) => act(`/team/${row.id}/role`, { role: event.target.value })}
                       >
                         {roles.map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
@@ -99,7 +102,8 @@ export function TeamPage() {
                   ) : null}
                 </td>
               </tr>
-            ))}
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -140,7 +144,8 @@ export function InvitePage() {
   const { can } = useAuth()
   const toast = useToast()
   const [roles, setRoles] = useState<LookupItem[]>([])
-  const [fullName, setFullName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('support_agent')
   const [totp, setTotp] = useState('')
@@ -154,7 +159,7 @@ export function InvitePage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     try {
-      const res = await apiSend('/team/invite', 'POST', { full_name: fullName, email, role, totp_code: totp })
+      const res = await apiSend('/team/invite', 'POST', { first_name: firstName, last_name: lastName, email, role, totp_code: totp })
       toast(res.message)
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Invite failed')
@@ -165,7 +170,10 @@ export function InvitePage() {
     <form className="card form-card" onSubmit={submit}>
       <h1>Invite a team member</h1>
       <p className="muted">They&apos;ll get an email with a link that works once and expires in 7 days.</p>
-      <label className="field">Full name<input value={fullName} onChange={(event) => setFullName(event.target.value)} /></label>
+      <div className="name-fields">
+        <label className="field">First name<input value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label>
+        <label className="field">Last name<input value={lastName} onChange={(event) => setLastName(event.target.value)} /></label>
+      </div>
       <label className="field">Work email<input value={email} onChange={(event) => setEmail(event.target.value)} /></label>
       <label className="field">Role
         <select value={role} onChange={(event) => setRole(event.target.value)}>
