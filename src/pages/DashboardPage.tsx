@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { apiGet } from '../api/client'
 import { ErrorState, LoadingState } from '../components/states/StatusScreens'
-import { familyLabel, formatCount, relativeTime, ukDateLine, weekOfLabel } from '../utils/format'
+import { batteryTone, familyLabel, formatCount, relativeTime, reported, ukDateLine, weekOfLabel } from '../utils/format'
 
 type RangeKey = 'today' | '7d' | '12w'
 
@@ -17,7 +17,7 @@ type Dashboard = {
   reported_percent: number
   open_requests: number
   waiting_over_24_hours: number
-  recent: Array<{ id: number; kh_id: string; parent_name: string; last_reported_at: string; battery_percent: number; safety_profile_name: string }>
+  recent: Array<{ id: number; kh_id: string; parent_name: string; last_reported_at: string; battery_percent: number | null; safety_profile_name: string | null }>
   chart: {
     title: string
     subtitle: string
@@ -41,12 +41,6 @@ const ranges: Array<[RangeKey, string]> = [
   ['7d', 'Last 7 days'],
   ['12w', 'Last 12 weeks']
 ]
-
-function batteryTone(value: number) {
-  if (value <= 10) return 'red'
-  if (value <= 20) return 'amber'
-  return 'green'
-}
 
 function WeekChart({ points }: { points: Dashboard['chart']['points'] }) {
   const width = 320
@@ -199,8 +193,8 @@ export default function DashboardPage() {
                     <span>{familyLabel(row.parent_name)}</span>
                   </td>
                   <td>{relativeTime(row.last_reported_at)}</td>
-                  <td><span className={`chip ${batteryTone(row.battery_percent)}`}>{row.battery_percent}%</span></td>
-                  <td>{row.safety_profile_name}</td>
+                  <td><span className={`chip ${batteryTone(row.battery_percent)}`}>{reported(row.battery_percent, '%')}</span></td>
+                  <td>{reported(row.safety_profile_name)}</td>
                 </tr>
               ))}
             </tbody>

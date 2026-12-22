@@ -202,7 +202,6 @@ strong { font-weight: 600; }
 .nav a:hover { background: #eef2ff; color: var(--blue); }
 .nav a.active { background: #e4ebff; color: var(--blue); font-weight: 600; }
 .badge { background: #fde8e8; color: var(--red); border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 600; }
-.planned-tag { background: #f1ecff; color: var(--purple); border-radius: 999px; padding: 1px 7px; font-size: 11px; font-weight: 600; }
 .user-box { margin-top: auto; display: grid; gap: 8px; padding: 12px 8px 0; border-top: 1px solid var(--line); }
 .user-row { display: flex; gap: 10px; align-items: center; }
 .user-row strong { display: block; font-size: 13px; }

@@ -3,18 +3,18 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { apiGet } from '../api/client'
 import Pagination from '../components/ui/Pagination'
 import { EmptyState, ErrorState, LoadingState } from '../components/states/StatusScreens'
-import { relativeTime } from '../utils/format'
+import { batteryTone, relativeTime, reported } from '../utils/format'
 import type { ApiResponse, LookupItem } from '../types'
 
 type Row = {
   id: number
   kh_id: string
-  parent_name: string
-  firmware_version: string
+  parent_name: string | null
+  firmware_version: string | null
   break_bypass: number
-  battery_percent: number
-  safety_profile_name: string
-  last_reported_at: string
+  battery_percent: number | null
+  safety_profile_name: string | null
+  last_reported_at: string | null
   status: string
   status_code: string
   stale: boolean
@@ -99,10 +99,10 @@ export default function HeadphonesPage() {
               {rows.map((row) => (
                 <tr key={row.id} className={row.stale ? 'stale' : ''}>
                   <td>{row.kh_id}</td>
-                  <td>{row.parent_name}</td>
-                  <td>{row.firmware_version} {row.break_bypass ? <span className="chip amber">Break bypass</span> : null}</td>
-                  <td><span className={`chip ${row.battery_percent <= 10 ? 'red' : row.battery_percent <= 20 ? 'amber' : 'green'}`}>{row.battery_percent}%</span></td>
-                  <td>{row.safety_profile_name}</td>
+                  <td>{row.parent_name || 'No owner'}</td>
+                  <td>{reported(row.firmware_version)} {row.break_bypass ? <span className="chip amber">Break bypass</span> : null}</td>
+                  <td><span className={`chip ${batteryTone(row.battery_percent)}`}>{reported(row.battery_percent, '%')}</span></td>
+                  <td>{reported(row.safety_profile_name)}</td>
                   <td>{relativeTime(row.last_reported_at)}</td>
                   <td><span className="chip gray">{row.status}</span></td>
                   <td><Link to={`/headphones/${row.id}`}>Open</Link></td>

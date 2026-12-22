@@ -11,6 +11,17 @@ export function relativeTime(value?: string | null) {
   return `${days} days ago`
 }
 
+/** A value the app may not have sent yet. */
+export function reported(value?: string | number | null, unit = '') {
+  return value === null || value === undefined || value === '' ? 'Not reported' : `${value}${unit}`
+}
+
+export function batteryTone(value?: number | null) {
+  if (value === null || value === undefined) return 'gray'
+  if (value <= 10) return 'red'
+  return value <= 20 ? 'amber' : 'green'
+}
+
 export function formatDate(value?: string | null) {
   if (!value) return '—'
   return new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })

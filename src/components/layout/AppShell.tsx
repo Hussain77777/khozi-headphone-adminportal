@@ -6,13 +6,14 @@ import { initials, personName } from '../../utils/format'
 import BrandMark from './BrandMark'
 import NavIcon, { type IconName } from './NavIcon'
 
-const links: Array<{ to: string; label: string; icon: IconName; badge?: boolean; planned?: boolean; permission?: string }> = [
+const links: Array<{ to: string; label: string; icon: IconName; badge?: boolean; permission?: string }> = [
   { to: '/', label: 'Dashboard', icon: 'dashboard' },
   { to: '/families', label: 'Families', icon: 'families' },
   { to: '/headphones', label: 'Headphones', icon: 'headphones' },
   { to: '/recovery', label: 'PIN and ownership', icon: 'recovery', badge: true },
+  { to: '/support', label: 'Support', icon: 'support', permission: 'recovery.check' },
   { to: '/notifications', label: 'Notifications', icon: 'notifications' },
-  { to: '/data-requests', label: 'Data requests', icon: 'data', planned: true },
+  { to: '/data-requests', label: 'Data requests', icon: 'data' },
   { to: '/team', label: 'Team and roles', icon: 'team' },
   { to: '/activity', label: 'Activity log', icon: 'activity', permission: 'activity.view' }
 ]
@@ -89,7 +90,6 @@ function AppShell() {
                 <span>{link.label}</span>
               </span>
               {link.badge && openCount ? <span className="badge">{openCount}</span> : null}
-              {link.planned ? <span className="planned-tag">Planned</span> : null}
             </NavLink>
           ))}
         </nav>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { apiGet, apiUrl } from '../api/client'
+import { Link, useSearchParams } from 'react-router-dom'
+import { apiGet, apiSend, apiUrl } from '../api/client'
 import Pagination from '../components/ui/Pagination'
-import { LoadingState, UnauthorizedState } from '../components/states/StatusScreens'
+import { ErrorState, LoadingState, UnauthorizedState } from '../components/states/StatusScreens'
 import { useAuth } from '../auth/AuthContext'
+import { useToast } from '../components/ui/Toast'
 import { formatDateTime } from '../utils/format'
 import type { ApiResponse, LookupItem } from '../types'
 
@@ -95,37 +96,108 @@ export function ActivityPage() {
   )
 }
 
+type DataRequest = {
+  id: number
+  public_id: string
+  family_id: number
+  type_code: string
+  type_name: string
+  parent_name: string
+  received_at: string
+  due_at: string
+  status_code: string
+  status_name: string
+}
+
+type DataRequests = { planned: boolean; rows: DataRequest[]; open: number; exports: number; deletions: number }
+
 export function DataRequestsPage() {
-  const [data, setData] = useState<any>(null)
-  useEffect(() => { apiGet('/data-requests').then((res) => setData(res.data)) }, [])
+  const { can } = useAuth()
+  const toast = useToast()
+  const [params, setParams] = useSearchParams()
+  const [data, setData] = useState<DataRequests | null>(null)
+  const [meta, setMeta] = useState<ApiResponse<DataRequests>['meta']>()
+  const [error, setError] = useState('')
+  const [deleting, setDeleting] = useState<DataRequest | null>(null)
+  const [confirm, setConfirm] = useState('')
+
+  const load = useCallback(() => {
+    setError('')
+    const query = new URLSearchParams({ page: params.get('page') || '1', per_page: params.get('per_page') || '8' })
+    apiGet<DataRequests>(`/data-requests?${query}`).then((res) => {
+      setData(res.data)
+      setMeta(res.meta)
+    }).catch((err: Error) => setError(err.message))
+  }, [params])
+
+  useEffect(() => { load() }, [load])
+
+  const complete = async (row: DataRequest) => {
+    try {
+      const res = await apiSend(`/data-requests/${row.id}/complete`, 'POST', { confirm })
+      toast(res.message)
+      setDeleting(null)
+      setConfirm('')
+      load()
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not finish the request')
+    }
+  }
+
+  if (error) return <ErrorState message={error} onRetry={load} />
   if (!data) return <LoadingState />
+  const canHandle = !data.planned && can('data_requests.handle')
   return (
     <>
       <h1>Data requests</h1>
-      <p className="muted">Parents asking to export or delete their family&apos;s data</p>
-      {data.planned ? <div className="planned">Planned. Not live yet. This page is a placeholder so the layout doesn&apos;t change later. Requests can&apos;t be processed here yet.</div> : null}
+      <p className="muted">Parents asking to export or delete their family&apos;s data. Deleting an account in the app happens at once, without a request.</p>
+      {data.planned ? <div className="planned">Switched off on the server. Requests can&apos;t be processed here.</div> : null}
       <div className="cards" style={{ marginTop: 12 }}>
         <div className="card"><div className="metric">{data.open}</div><div className="muted">Open</div></div>
-        <div className="card"><div className="metric">{data.exports}</div><div className="muted">Exports</div></div>
-        <div className="card"><div className="metric">{data.deletions}</div><div className="muted">Deletions</div></div>
+        <div className="card"><div className="metric">{data.exports}</div><div className="muted">Open exports</div></div>
+        <div className="card"><div className="metric">{data.deletions}</div><div className="muted">Open deletions</div></div>
       </div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Request</th><th>Type</th><th>Parent</th><th>Received</th><th>Due by</th><th>Status</th></tr></thead>
+          <thead><tr><th>Request</th><th>Type</th><th>Parent</th><th>Received</th><th>Due by</th><th>Status</th><th></th></tr></thead>
           <tbody>
-            {data.rows.map((row: any) => (
+            {data.rows.map((row) => (
               <tr key={row.id}>
                 <td>{row.public_id}</td>
                 <td>{row.type_name}</td>
-                <td>{row.parent_name}</td>
+                <td><Link to={`/families/${row.family_id}`}>{row.parent_name}</Link></td>
                 <td>{formatDateTime(row.received_at)}</td>
                 <td>{formatDateTime(row.due_at)}</td>
                 <td>{row.status_name}</td>
+                <td>
+                  {!canHandle || row.status_code !== 'waiting' ? null : row.type_code === 'delete' ? (
+                    <button className="btn danger" onClick={() => setDeleting(row)}>Delete account</button>
+                  ) : (
+                    <div className="form-actions">
+                      <a className="btn secondary" href={apiUrl(`/data-requests/${row.id}/download`)}>Download</a>
+                      <button className="btn" onClick={() => complete(row)}>Mark as sent</button>
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
+        {meta ? <Pagination page={meta.page} lastPage={meta.last_page} from={meta.from} to={meta.to} total={meta.total} perPage={meta.per_page} onPage={(value) => setParams({ page: String(value), per_page: String(meta.per_page) })} onPerPage={(value) => setParams({ per_page: String(value) })} /> : null}
       </div>
+      {deleting ? (
+        <div className="modal-backdrop">
+          <div className="modal">
+            <h3>Delete {deleting.parent_name}&apos;s account?</h3>
+            <p className="muted">This deletes the account, child profiles, history and requests. It can&apos;t be undone. The headphones keep their PIN and safety settings.</p>
+            <label className="field">Type {deleting.public_id} to confirm<input value={confirm} onChange={(event) => setConfirm(event.target.value)} /></label>
+            <div className="form-actions">
+              <button className="btn secondary" onClick={() => { setDeleting(null); setConfirm('') }}>Cancel</button>
+              <button className="btn danger" disabled={confirm !== deleting.public_id} onClick={() => complete(deleting)}>Delete account</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   )
 }

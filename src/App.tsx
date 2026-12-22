@@ -17,6 +17,7 @@ const RecoveryListPage = lazy(() => import('./pages/RecoveryPages').then((mod) =
 const RecoveryDetailPage = lazy(() => import('./pages/RecoveryPages').then((mod) => ({ default: mod.RecoveryDetailPage })))
 const NotificationsPage = lazy(() => import('./pages/NotificationPages').then((mod) => ({ default: mod.NotificationsPage })))
 const NewNotificationPage = lazy(() => import('./pages/NotificationPages').then((mod) => ({ default: mod.NewNotificationPage })))
+const SupportPage = lazy(() => import('./pages/SupportPage'))
 const TeamPage = lazy(() => import('./pages/TeamPages').then((mod) => ({ default: mod.TeamPage })))
 const RolesPage = lazy(() => import('./pages/TeamPages').then((mod) => ({ default: mod.RolesPage })))
 const InvitePage = lazy(() => import('./pages/TeamPages').then((mod) => ({ default: mod.InvitePage })))
@@ -49,6 +50,7 @@ export default function App() {
                   <Route path="/headphones/:id" element={<HeadphoneDetailPage />} />
                   <Route path="/recovery" element={<RecoveryListPage />} />
                   <Route path="/recovery/:id" element={<RecoveryDetailPage />} />
+                  <Route path="/support" element={<SupportPage />} />
                   <Route path="/notifications" element={<NotificationsPage />} />
                   <Route path="/notifications/new" element={<NewNotificationPage />} />
                   <Route path="/data-requests" element={<DataRequestsPage />} />
