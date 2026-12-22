@@ -5,8 +5,7 @@ import type { StaffProfile } from '../types'
 type AuthValue = {
   user: StaffProfile | null
   loading: boolean
-  login: (email: string, password: string) => Promise<{ challenge_token: string }>
-  verify: (challenge_token: string, code: string, backup_code?: string) => Promise<void>
+  login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
   can: (permission: string) => boolean
 }
@@ -28,12 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await apiSend<{ challenge_token: string }>('/auth/login', 'POST', { email, password })
-    return res.data
-  }, [])
-
-  const verify = useCallback(async (challenge_token: string, code: string, backup_code?: string) => {
-    const res = await apiSend<StaffProfile>('/auth/two-factor', 'POST', { challenge_token, code, backup_code })
+    const res = await apiSend<StaffProfile>('/auth/login', 'POST', { email, password })
     setUser(res.data)
   }, [])
 
@@ -44,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const can = useCallback((permission: string) => Boolean(user?.permissions.includes(permission)), [user])
 
-  const value = useMemo(() => ({ user, loading, login, verify, logout, can }), [user, loading, login, verify, logout, can])
+  const value = useMemo(() => ({ user, loading, login, logout, can }), [user, loading, login, logout, can])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

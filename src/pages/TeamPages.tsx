@@ -14,7 +14,6 @@ type Member = {
   email: string
   role_name: string
   role_label: string
-  totp_enabled: number
   last_active_at: string
   status_code: string
   status_name: string
@@ -66,7 +65,7 @@ export function TeamPage() {
       </div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Name</th><th>Role</th><th>Two-step sign-in</th><th>Last active</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Name</th><th>Role</th><th>Last active</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>
             {rows.map((row) => {
               const name = personName(row.first_name, row.last_name)
@@ -82,7 +81,6 @@ export function TeamPage() {
                   </div>
                 </td>
                 <td>{row.role_label}</td>
-                <td>{row.totp_enabled ? 'On' : 'Not set up'}</td>
                 <td>{row.last_active_at ? relativeTime(row.last_active_at) : 'Never'}</td>
                 <td>{row.status_name}</td>
                 <td>
@@ -96,7 +94,6 @@ export function TeamPage() {
                       >
                         {roles.map((role) => <option key={role.code} value={role.code}>{role.name}</option>)}
                       </select>
-                      <button className="btn secondary" onClick={() => act(`/team/${row.id}/reset-two-step`)}>Reset two-step</button>
                       <button className="btn danger" onClick={() => act(`/team/${row.id}/remove`)}>Remove</button>
                     </div>
                   ) : null}
@@ -148,7 +145,6 @@ export function InvitePage() {
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState('support_agent')
-  const [totp, setTotp] = useState('')
 
   useEffect(() => {
     apiGet<{ invite_roles: LookupItem[] }>('/lookups').then((res) => setRoles(res.data.invite_roles))
@@ -159,7 +155,7 @@ export function InvitePage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault()
     try {
-      const res = await apiSend('/team/invite', 'POST', { first_name: firstName, last_name: lastName, email, role, totp_code: totp })
+      const res = await apiSend('/team/invite', 'POST', { first_name: firstName, last_name: lastName, email, role })
       toast(res.message)
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Invite failed')
@@ -180,7 +176,6 @@ export function InvitePage() {
           {roles.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
         </select>
       </label>
-      {role === 'owner' ? <label className="field">Your two-step code<input value={totp} onChange={(event) => setTotp(event.target.value)} /></label> : null}
       <div className="form-actions">
         <Link className="btn secondary" to="/team">Cancel</Link>
         <button className="btn">Send invite</button>

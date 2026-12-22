@@ -6,7 +6,7 @@ import BrandMark from '../components/layout/BrandMark'
 export default function LoginPage() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [email, setEmail] = useState('amina@khozi.example')
+  const [email, setEmail] = useState('admin@gmail.com')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -16,9 +16,8 @@ export default function LoginPage() {
     setBusy(true)
     setError('')
     try {
-      const result = await login(email, password)
-      sessionStorage.setItem('khozi_challenge', result.challenge_token)
-      navigate('/two-factor')
+      await login(email, password)
+      navigate('/')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Email or password is wrong. After 5 tries, sign-in pauses for 15 minutes.')
     } finally {
@@ -48,7 +47,6 @@ export default function LoginPage() {
           {error ? <div className="alert">{error}</div> : null}
           <Link className="auth-forgot" to="/forgot-password">Forgot your password?</Link>
           <button className="btn auth-submit" disabled={busy}>Sign in</button>
-          <p className="auth-hint">Next, you&apos;ll enter the 6-digit code from your authenticator app.</p>
           <p className="auth-hint">No account? Ask an Owner to invite you. There is no public sign-up.</p>
         </form>
       </section>

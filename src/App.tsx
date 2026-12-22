@@ -5,7 +5,6 @@ import AppShell from './components/layout/AppShell'
 import { LoadingState, NotFoundState } from './components/states/StatusScreens'
 import { ToastProvider } from './components/ui/Toast'
 import LoginPage from './pages/LoginPage'
-import TwoFactorPage from './pages/TwoFactorPage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
@@ -39,7 +38,6 @@ export default function App() {
           <Suspense fallback={<LoadingState />}>
             <Routes>
               <Route path="/login" element={<LoginPage />} />
-              <Route path="/two-factor" element={<TwoFactorPage />} />
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route element={<Guard />}>
                 <Route element={<AppShell />}>
