@@ -35,7 +35,7 @@ export default function FamiliesPage() {
   const load = useCallback(() => {
     setLoading(true)
     setError('')
-    const query = new URLSearchParams({ page: String(page), per_page: String(perPage) })
+    const query = new URLSearchParams({ page: String(page), per_page: String(perPage), sort: 'joined_at', direction: 'desc' })
     if (search) query.set('search', search)
     if (status) query.set('status', status)
     Promise.all([
@@ -54,7 +54,7 @@ export default function FamiliesPage() {
     const next = new URLSearchParams(params)
     if (value) next.set(key, value)
     else next.delete(key)
-    next.set('page', '1')
+    if (key !== 'page') next.set('page', '1')
     setParams(next)
   }
 

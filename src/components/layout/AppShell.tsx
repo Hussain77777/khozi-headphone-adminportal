@@ -12,10 +12,11 @@ const links: Array<{ to: string; label: string; icon: IconName; badge?: boolean;
   { to: '/headphones', label: 'Headphones', icon: 'headphones' },
   { to: '/recovery', label: 'PIN and ownership', icon: 'recovery', badge: true },
   { to: '/support', label: 'Support', icon: 'support', permission: 'recovery.check' },
-  { to: '/notifications', label: 'Notifications', icon: 'notifications' },
-  { to: '/data-requests', label: 'Data requests', icon: 'data' },
-  { to: '/team', label: 'Team and roles', icon: 'team' },
-  { to: '/activity', label: 'Activity log', icon: 'activity', permission: 'activity.view' }
+  { to: '/notifications', label: 'Notifications', icon: 'notifications' }
+  // Hidden from the menu for now. The pages still open by their address.
+  // { to: '/data-requests', label: 'Data requests', icon: 'data' },
+  // { to: '/team', label: 'Team and roles', icon: 'team' },
+  // { to: '/activity', label: 'Activity log', icon: 'activity', permission: 'activity.view' }
 ]
 
 function isMobile() {
