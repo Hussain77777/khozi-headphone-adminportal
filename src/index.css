@@ -391,6 +391,12 @@ tr.stale { color: #8b93a3; }
 .modal { width: min(520px, 100%); background: white; border-radius: 16px; padding: 22px; animation: rise 180ms ease; }
 .modal h2, .modal h3 { margin-bottom: 8px; }
 .modal p { margin: 0 0 8px; line-height: 1.5; }
+.modal h4 { margin: 16px 0 8px; font-size: 13px; }
+.support-detail { width: min(620px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+.support-detail .support-message { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 12px; }
+.support-snippet { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.support-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.support-photos img { display: block; width: 100%; height: 120px; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; }
 .toast-stack { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; z-index: 40; }
 .toast { background: #152036; color: white; border-radius: 12px; padding: 10px 14px; font-size: 13px; animation: rise 180ms ease; }
 .state-screen { min-height: 60vh; display: grid; place-items: center; text-align: center; }

@@ -29,9 +29,9 @@ export async function apiGet<T>(path: string) {
   return parse<T>(response)
 }
 
-export async function apiSend<T>(path: string, method: string, payload?: unknown) {
+async function send(path: string, method: string, payload?: unknown) {
   const token = await ensureCsrf()
-  const response = await fetch(`${API_URL}${path}`, {
+  return fetch(`${API_URL}${path}`, {
     method,
     credentials: 'include',
     headers: {
@@ -40,6 +40,16 @@ export async function apiSend<T>(path: string, method: string, payload?: unknown
     },
     body: payload === undefined ? undefined : JSON.stringify(payload)
   })
+}
+
+export async function apiSend<T>(path: string, method: string, payload?: unknown) {
+  let response = await send(path, method, payload)
+  // Another tab got a newer security token. The server refused this request
+  // before doing anything, so it is safe to send it once more.
+  if (response.status === 419) {
+    csrfToken = ''
+    response = await send(path, method, payload)
+  }
   return parse<T>(response)
 }
 

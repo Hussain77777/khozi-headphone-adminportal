@@ -1,32 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { apiGet, apiSend } from '../api/client'
 import { ErrorState, LoadingState } from '../components/states/StatusScreens'
 import { useAuth } from '../auth/AuthContext'
 import { useToast } from '../components/ui/Toast'
 import { formatDate, relativeTime, reported } from '../utils/format'
 import type { LookupItem } from '../types'
-
-type Reminder = { name: string; is_on: boolean; days: number[]; start: string; end: string }
-
-type Settings = {
-  schedule: Reminder[] | null
-  quiet_hours: Reminder[] | null
-  phone_alerts: string[] | null
-  auto_connect: number | null
-  language: string | null
-  appearance: string | null
-}
-
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
-const alertNames: Record<string, string> = { batteryLow: 'Battery low', breakTime: 'Break started or ended', disconnected: 'Disconnected' }
-
-function Reminders({ title, items }: { title: string; items: Reminder[] | null }) {
-  if (!items) return null
-  return items.map((item) => (
-    <p key={title + item.name}>{title} · {item.name} · {item.is_on ? `${item.days.map((day) => weekdays[day - 1]).join(', ')}, ${item.start}–${item.end}` : 'Off'}</p>
-  ))
-}
 
 type Detail = {
   id: number
@@ -41,7 +20,6 @@ type Detail = {
   consent_listening_history: number
   consent_diagnostics: number
   suspension_reason: string | null
-  settings: Settings | null
   service_announcements: number
   marketing_opt_in: number
   status_name: string
@@ -49,7 +27,6 @@ type Detail = {
   child_count: number
   children: { hidden: boolean; count: number; profiles: Array<{ id: number; display_name: string; age_label: string | number | null; avatar: string | null }> }
   headphones: Array<{ id: number; kh_id: string; firmware_version: string | null; last_reported_at: string | null }>
-  activity: Array<{ id: number; title: string; happened_at: string }>
   open_request: { id: number; public_id: string } | null
 }
 
@@ -57,6 +34,7 @@ export default function FamilyDetailPage() {
   const { id } = useParams()
   const { can } = useAuth()
   const toast = useToast()
+  const navigate = useNavigate()
   const [data, setData] = useState<Detail | null>(null)
   const [reasons, setReasons] = useState<LookupItem[]>([])
   const [error, setError] = useState('')
@@ -65,6 +43,9 @@ export default function FamilyDetailPage() {
   const [reasonId, setReasonId] = useState('')
   const [note, setNote] = useState('')
   const [suspendReason, setSuspendReason] = useState('')
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [deleteEmail, setDeleteEmail] = useState('')
+  const [deleting, setDeleting] = useState(false)
 
   const load = useCallback(() => {
     apiGet<Detail>(`/families/${id}`).then((res) => setData(res.data)).catch((err: Error) => setError(err.message))
@@ -92,6 +73,18 @@ export default function FamilyDetailPage() {
       load()
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Could not suspend')
+    }
+  }
+
+  const deleteFamily = async () => {
+    setDeleting(true)
+    try {
+      const res = await apiSend(`/families/${id}/delete`, 'POST', { confirm: deleteEmail })
+      toast(res.message)
+      navigate('/families', { replace: true })
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Could not delete the family')
+      setDeleting(false)
     }
   }
 
@@ -143,29 +136,18 @@ export default function FamilyDetailPage() {
           ) : data.children.profiles.map((child) => <p key={child.id}>{child.display_name} · Age {reported(child.age_label)}{child.avatar ? ` · Avatar ${child.avatar}` : ''}</p>)}
         </div>
         <div className="card">
-          <h3>Recent activity</h3>
-          {data.activity.map((item) => <p key={item.id}>{item.title} · {formatDate(item.happened_at)}</p>)}
-        </div>
-        <div className="card">
-          <h3>App settings</h3>
-          <p className="muted">Reminders are on the phone only. The headphones keep no clock.</p>
-          {data.settings ? (
-            <>
-              <Reminders title="Schedule" items={data.settings.schedule} />
-              <Reminders title="Quiet hours" items={data.settings.quiet_hours} />
-              {data.settings.phone_alerts ? <p>Phone alerts · {data.settings.phone_alerts.map((item) => alertNames[item] || item).join(', ') || 'None'}</p> : null}
-              {data.settings.auto_connect === null ? null : <p>Reconnect when the app opens · {data.settings.auto_connect ? 'On' : 'Off'}</p>}
-              {data.settings.language ? <p>Language · {data.settings.language}</p> : null}
-              {data.settings.appearance ? <p>Appearance · {data.settings.appearance}</p> : null}
-            </>
-          ) : <p>Not changed in the app yet.</p>}
-        </div>
-        <div className="card">
           <h3>{data.status_code === 'suspended' ? 'Account suspended' : 'Suspend account'}</h3>
           {data.status_code === 'suspended' ? <p>Reason · {data.suspension_reason}</p> : null}
           <p className="muted">Signs the parent out of the app next time it&apos;s online and stops announcements. The headphones keep their PIN, volume, session and break.</p>
           {can('families.suspend') ? data.status_code === 'suspended' ? <button className="btn" onClick={restore}>Restore account</button> : <button className="btn danger" onClick={() => setSuspendOpen(true)}>Suspend account</button> : <span className="muted">Owners and Support leads only</span>}
         </div>
+        {can('data_requests.handle') ? (
+          <div className="card">
+            <h3>Delete family</h3>
+            <p className="muted">Deletes the parent account and everything kept with it. This can&apos;t be undone. To only block the account, suspend it instead.</p>
+            <button className="btn danger" onClick={() => setDeleteOpen(true)}>Delete family</button>
+          </div>
+        ) : null}
       </div>
       {revealOpen ? (
         <div className="modal-backdrop">
@@ -191,6 +173,19 @@ export default function FamilyDetailPage() {
             <div className="form-actions">
               <button className="btn secondary" onClick={() => setSuspendOpen(false)}>Cancel</button>
               <button className="btn danger" onClick={suspend}>Suspend account</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {deleteOpen ? (
+        <div className="modal-backdrop">
+          <div className="modal">
+            <h3>Delete {data.parent_name}&apos;s family?</h3>
+            <p className="muted">This deletes the account, {data.child_count} child profile{data.child_count === 1 ? '' : 's'}, history and requests for good. The headphones keep their PIN and safety settings, and stay in the list without an owner.</p>
+            <label className="field">Type {data.email} to confirm<input value={deleteEmail} autoComplete="off" onChange={(event) => setDeleteEmail(event.target.value)} /></label>
+            <div className="form-actions">
+              <button className="btn secondary" disabled={deleting} onClick={() => { setDeleteOpen(false); setDeleteEmail('') }}>Cancel</button>
+              <button className="btn danger" disabled={deleting || deleteEmail.trim().toLowerCase() !== data.email.toLowerCase()} onClick={deleteFamily}>Delete family</button>
             </div>
           </div>
         </div>
